@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Turbo AI — Next-Gen Intelligence</title>
+  <link rel="stylesheet" href="css/style.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <!-- Firebase -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+    import { getFirestore, doc, setDoc, getDoc, collection, addDoc, getDocs, orderBy, query, serverTimestamp, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+    // =============================================
+    // 🔥 APNA FIREBASE CONFIG YAHAN DAALO
+    // =============================================
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT.firebaseapp.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    // Global exports
+    window._auth = auth;
+    window._db = db;
+    window._createUser = createUserWithEmailAndPassword;
+    window._signIn = signInWithEmailAndPassword;
+    window._signOut = signOut;
+    window._onAuthStateChanged = onAuthStateChanged;
+    window._updateProfile = updateProfile;
+    window._doc = doc;
+    window._setDoc = setDoc;
+    window._getDoc = getDoc;
+    window._collection = collection;
+    window._addDoc = addDoc;
+    window._getDocs = getDocs;
+    window._query = query;
+    window._orderBy = orderBy;
+    window._serverTimestamp = serverTimestamp;
+    window._deleteDoc = deleteDoc;
+    window.firebaseReady = true;
+    window.dispatchEvent(new Event('firebaseReady'));
+  </script>
+</head>
+<body>
+
+<!-- ======== SPLASH SCREEN ======== -->
+<div id="splash" class="splash">
+  <div class="splash-bg"></div>
+  <div class="splash-content">
+    <div class="splash-logo">
+      <div class="logo-icon">
+        <svg viewBox="0 0 40 40" fill="none">
+          <circle cx="20" cy="20" r="18" stroke="url(#g1)" stroke-width="2"/>
+          <path d="M12 20 L20 12 L28 20 L20 28 Z" fill="url(#g1)" opacity="0.8"/>
+          <circle cx="20" cy="20" r="4" fill="white"/>
+          <defs>
+            <linearGradient id="g1" x1="0" y1="0" x2="40" y2="40">
+              <stop offset="0%" stop-color="#00f5ff"/>
+              <stop offset="100%" stop-color="#7c3aed"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+      <span>Turbo <strong>AI</strong></span>
+    </div>
+    <div class="splash-loader">
+      <div class="loader-track">
+        <div class="loader-fill" id="splashFill"></div>
+      </div>
+      <p id="splashText">Initializing...</p>
+    </div>
+  </div>
+</div>
+
+<!-- ======== AUTH SCREEN ======== -->
+<div id="authScreen" class="auth-screen hidden">
+  <div class="auth-left">
+    <div class="auth-brand">
+      <div class="logo-icon small">
+        <svg viewBox="0 0 40 40" fill="none">
+          <circle cx="20" cy="20" r="18" stroke="url(#g2)" stroke-width="2"/>
+          <path d="M12 20 L20 12 L28 20 L20 28 Z" fill="url(#g2)" opacity="0.8"/>
+          <circle cx="20" cy="20" r="4" fill="white"/>
+          <defs><linearGradient id="g2" x1="0" y1="0" x2="40" y2="40"><stop offset="0%" stop-color="#00f5ff"/><stop offset="100%" stop-color="#7c3aed"/></linearGradient></defs>
+        </svg>
+      </div>
+      <span class="brand-name">Turbo <strong>AI</strong></span>
+    </div>
+    <div class="auth-hero">
+      <h1>Think Faster.<br/><span class="gradient-text">Talk Smarter.</span></h1>
+      <p>Your AI companion that never sleeps, never judges, and always delivers.</p>
+      <div class="auth-features">
+        <div class="af-item">⚡ Blazing fast responses</div>
+        <div class="af-item">🧠 Deep reasoning</div>
+        <div class="af-item">💬 Chat history saved</div>
+        <div class="af-item">🔒 Private & secure</div>
+      </div>
+    </div>
+  </div>
+  <div class="auth-right">
+    <div class="auth-card">
+      <!-- TABS -->
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="loginTab" onclick="switchTab('login')">🔑 Login</button>
+        <button class="auth-tab" id="signupTab" onclick="switchTab('signup')">✨ Sign Up</button>
+      </div>
+
+      <!-- LOGIN FORM -->
+      <div id="loginForm" class="auth-form">
+        <h2>Welcome Back 👋</h2>
+        <p class="auth-sub">Login to continue your conversations</p>
+        <div class="field-group">
+          <label>📧 Email</label>
+          <input type="email" id="loginEmail" placeholder="you@example.com"/>
+        </div>
+        <div class="field-group">
+          <label>🔒 Password</label>
+          <div class="pw-wrap">
+            <input type="password" id="loginPassword" placeholder="Your password"/>
+            <button class="pw-toggle" onclick="togglePw('loginPassword', this)">👁️</button>
+          </div>
+        </div>
+        <div id="loginError" class="auth-error hidden"></div>
+        <button class="btn-auth" onclick="handleLogin()">
+          <span id="loginBtnText">Login →</span>
+          <div class="btn-loader hidden" id="loginLoader"></div>
+        </button>
+        <p class="auth-switch">No account? <a onclick="switchTab('signup')">Sign up free</a></p>
+      </div>
+
+      <!-- SIGNUP FORM -->
+      <div id="signupForm" class="auth-form hidden">
+        <h2>Create Account ✨</h2>
+        <p class="auth-sub">Join thousands of Turbo AI users</p>
+        <div class="field-group">
+          <label>😊 Display Name</label>
+          <input type="text" id="signupName" placeholder="What should we call you?"/>
+        </div>
+        <div class="field-group">
+          <label>📧 Email</label>
+          <input type="email" id="signupEmail" placeholder="you@example.com"/>
+        </div>
+        <div class="field-group">
+          <label>🔒 Password</label>
+          <div class="pw-wrap">
+            <input type="password" id="signupPassword" placeholder="Min 6 characters"/>
+            <button class="pw-toggle" onclick="togglePw('signupPassword', this)">👁️</button>
+          </div>
+        </div>
+        <div class="field-group">
+          <label>🔒 Confirm Password</label>
+          <input type="password" id="signupConfirm" placeholder="Repeat password"/>
+        </div>
+        <div id="signupError" class="auth-error hidden"></div>
+        <button class="btn-auth" onclick="handleSignup()">
+          <span id="signupBtnText">Create Account →</span>
+          <div class="btn-loader hidden" id="signupLoader"></div>
+        </button>
+        <p class="auth-switch">Have account? <a onclick="switchTab('login')">Login</a></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======== MAIN APP ======== -->
+<div id="mainApp" class="main-app hidden">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="sb-brand">
+        <div class="logo-icon tiny">
+          <svg viewBox="0 0 40 40" fill="none">
+            <circle cx="20" cy="20" r="18" stroke="url(#g3)" stroke-width="2.5"/>
+            <path d="M12 20 L20 12 L28 20 L20 28 Z" fill="url(#g3)" opacity="0.8"/>
+            <circle cx="20" cy="20" r="4" fill="white"/>
+            <defs><linearGradient id="g3" x1="0" y1="0" x2="40" y2="40"><stop offset="0%" stop-color="#00f5ff"/><stop offset="100%" stop-color="#7c3aed"/></linearGradient></defs>
+          </svg>
+        </div>
+        <span>Turbo <strong>AI</strong></span>
+      </div>
+      <button class="new-chat-btn" onclick="newChat()" title="New Chat">
+        ✏️ New Chat
+      </button>
+    </div>
+
+    <div class="sidebar-search">
+      <input type="text" placeholder="🔍 Search chats..." id="searchChats" oninput="filterChats()"/>
+    </div>
+
+    <div class="chat-history-label">💬 Recent Chats</div>
+    <div class="chat-history" id="chatHistory">
+      <div class="no-chats">No chats yet.<br/>Start a conversation!</div>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="user-profile-bar" onclick="navigate('settings')">
+        <div class="user-avatar-small" id="sbAvatar">?</div>
+        <div class="user-info-small">
+          <span class="user-name-small" id="sbName">Loading...</span>
+          <span class="user-email-small" id="sbEmail">...</span>
+        </div>
+        <span class="settings-icon">⚙️</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT AREA -->
+  <main class="main-content">
+
+    <!-- MOBILE HEADER -->
+    <div class="mobile-header">
+      <button class="menu-btn" onclick="toggleSidebar()">☰</button>
+      <div class="mobile-brand">Turbo <strong>AI</strong></div>
+      <button class="new-chat-mobile" onclick="newChat()">✏️</button>
+    </div>
+
+    <!-- ===== CHAT VIEW ===== -->
+    <div id="chatView" class="view active">
+      <div class="chat-topbar">
+        <div class="chat-topbar-left">
+          <div class="model-badge">⚡ Turbo AI</div>
+          <div class="chat-title-top" id="currentChatTitle">New Conversation</div>
+        </div>
+        <div class="chat-topbar-right">
+          <button class="topbar-btn" onclick="clearCurrentChat()" title="Clear chat">🗑️</button>
+          <button class="topbar-btn" onclick="exportChat()" title="Export chat">📤</button>
+        </div>
+      </div>
+
+      <div class="messages-area" id="messagesArea">
+        <!-- Welcome Screen -->
+        <div class="welcome-screen" id="welcomeScreen">
+          <div class="welcome-logo">
+            <div class="logo-icon big">
+              <svg viewBox="0 0 40 40" fill="none">
+                <circle cx="20" cy="20" r="18" stroke="url(#g4)" stroke-width="2"/>
+                <path d="M12 20 L20 12 L28 20 L20 28 Z" fill="url(#g4)" opacity="0.8"/>
+                <circle cx="20" cy="20" r="4" fill="white"/>
+                <defs><linearGradient id="g4" x1="0" y1="0" x2="40" y2="40"><stop offset="0%" stop-color="#00f5ff"/><stop offset="100%" stop-color="#7c3aed"/></linearGradient></defs>
+              </svg>
+            </div>
+          </div>
+          <h2 id="welcomeGreeting">Hello! 👋</h2>
+          <p>I'm <strong>Turbo AI</strong> — your intelligent assistant. Ask me anything.</p>
+          <div class="suggestion-grid">
+            <button class="suggestion-chip" onclick="useSuggestion(this)">💡 Explain quantum physics simply</button>
+            <button class="suggestion-chip" onclick="useSuggestion(this)">✍️ Write a poem about the ocean</button>
+            <button class="suggestion-chip" onclick="useSuggestion(this)">🧮 Help me solve a math problem</button>
+            <button class="suggestion-chip" onclick="useSuggestion(this)">💼 Review my business idea</button>
+            <button class="suggestion-chip" onclick="useSuggestion(this)">🌍 Translate text to Urdu</button>
+            <button class="suggestion-chip" onclick="useSuggestion(this)">🔥 Give me startup ideas</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TYPING INDICATOR -->
+      <div class="typing-indicator hidden" id="typingIndicator">
+        <div class="typing-avatar">
+          <svg viewBox="0 0 40 40" fill="none" width="20" height="20">
+            <circle cx="20" cy="20" r="18" stroke="url(#g5)" stroke-width="2"/>
+            <path d="M12 20 L20 12 L28 20 L20 28 Z" fill="url(#g5)" opacity="0.8"/>
+            <circle cx="20" cy="20" r="4" fill="white"/>
+            <defs><linearGradient id="g5" x1="0" y1="0" x2="40" y2="40"><stop offset="0%" stop-color="#00f5ff"/><stop offset="100%" stop-color="#7c3aed"/></linearGradient></defs>
+          </svg>
+        </div>
+        <div class="typing-dots">
+          <span></span><span></span><span></span>
+        </div>
+        <span class="typing-label">Turbo AI is thinking...</span>
+      </div>
+
+      <!-- INPUT AREA -->
+      <div class="input-zone">
+        <div class="input-container">
+          <button class="attach-btn" title="Coming soon" onclick="showToast('📎 File attachments coming soon!')">📎</button>
+          <textarea
+            id="messageInput"
+            placeholder="Message Turbo AI..."
+            rows="1"
+            onkeydown="handleKeydown(event)"
+            oninput="autoResize(this)"
+          ></textarea>
+          <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+            <svg viewBox="0 0 24 24" fill="none" width="18" height="18">
+              <path d="M22 2L11 13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              <path d="M22 2L15 22L11 13L2 9L22 2Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+        </div>
+        <p class="input-note">Turbo AI can make mistakes. Verify important info.</p>
+      </div>
+    </div>
+
+    <!-- ===== SETTINGS VIEW ===== -->
+    <div id="settingsView" class="view">
+      <div class="settings-container">
+        <div class="settings-header">
+          <button class="back-to-chat" onclick="navigate('chat')">← Back to Chat</button>
+          <h1>⚙️ Settings</h1>
+        </div>
+
+        <!-- Profile Section -->
+        <div class="settings-section">
+          <h3>👤 Profile</h3>
+          <div class="profile-card">
+            <div class="profile-avatar-big" id="settingsAvatar">?</div>
+            <div class="profile-details">
+              <div class="field-group">
+                <label>😊 Display Name</label>
+                <input type="text" id="settingsName" placeholder="Your name"/>
+              </div>
+              <div class="field-group">
+                <label>📧 Email</label>
+                <input type="email" id="settingsEmail" placeholder="Email" disabled/>
+              </div>
+              <button class="btn-save" onclick="updateProfile()">💾 Save Changes</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- AI Settings -->
+        <div class="settings-section">
+          <h3>🤖 AI Configuration</h3>
+          <div class="field-group">
+            <label>🔑 Grok API Key</label>
+            <div class="pw-wrap">
+              <input type="password" id="settingsApiKey" placeholder="xai-xxxxxxxxxxxxxxxx"/>
+              <button class="pw-toggle" onclick="togglePw('settingsApiKey', this)">👁️</button>
+            </div>
+            <small>Your key is stored locally and never shared.</small>
+          </div>
+          <div class="field-group">
+            <label>🧠 AI Model</label>
+            <select id="settingsModel">
+              <option value="grok-beta">⚡ Grok Beta (Recommended)</option>
+              <option value="grok-2">🔥 Grok 2</option>
+              <option value="grok-2-mini">💨 Grok 2 Mini (Fast)</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label>🎭 AI Personality</label>
+            <select id="settingsPersonality">
+              <option value="helpful">🤝 Helpful Assistant</option>
+              <option value="friendly">😄 Friendly & Casual</option>
+              <option value="professional">💼 Professional</option>
+              <option value="creative">🎨 Creative & Witty</option>
+              <option value="concise">⚡ Concise & Direct</option>
+            </select>
+          </div>
+          <button class="btn-save" onclick="saveAISettings()">💾 Save AI Settings</button>
+        </div>
+
+        <!-- Appearance -->
+        <div class="settings-section">
+          <h3>🎨 Appearance</h3>
+          <div class="theme-options">
+            <button class="theme-btn active" id="theme-dark" onclick="setTheme('dark')">🌙 Dark</button>
+            <button class="theme-btn" id="theme-light" onclick="setTheme('light')">☀️ Light</button>
+            <button class="theme-btn" id="theme-midnight" onclick="setTheme('midnight')">🌌 Midnight</button>
+          </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="settings-section">
+          <h3>📊 Your Stats</h3>
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-num" id="statChats">0</div>
+              <div class="stat-label">💬 Total Chats</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-num" id="statMessages">0</div>
+              <div class="stat-label">📨 Messages Sent</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-num" id="statDays">0</div>
+              <div class="stat-label">📅 Days Active</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Danger Zone -->
+        <div class="settings-section danger-zone">
+          <h3>⚠️ Danger Zone</h3>
+          <button class="btn-danger" onclick="clearAllChats()">🗑️ Clear All Chat History</button>
+          <button class="btn-logout" onclick="handleLogout()">🚪 Log Out</button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- SIDEBAR OVERLAY (mobile) -->
+<div class="sidebar-overlay hidden" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+<!-- TOAST NOTIFICATION -->
+<div class="toast hidden" id="toast"></div>
+
+<script src="js/app.js"></script>
+</body>
+</html>
